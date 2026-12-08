@@ -65,16 +65,6 @@ which is particularly useful to test more environments on a pull request.
 
 See [Jenkinsfile](Jenkinsfile) for the job definition. 
 
-### Release pipeline
-
-https://ci.hibernate.org/job/hibernate-nosql-release/
-
-This job takes care of releases. It is triggered manually.
-
-See [ci/release/Jenkinsfile](ci/release/Jenkinsfile) for the job definition.
-
-See [Releasing](#releasing) for more information.
-
 ## <a id="releasing"></a> Releasing
 
 ### Where is the information
@@ -83,24 +73,11 @@ If you're looking for information about how releases are implemented technically
 
 If you're looking for information about how to release Hibernate NoSQL, read on.
 
-### Automated releases
+### Scheduled releases
 
-On select maintenance branches (`6.2`, `6.4`, `7.0`, ...),
-micro releases (`x.y.1`, `x.y.2`, ...) are performed on weekends
-if, since the last release, commits were pushed with a message starting with `[HHH-` or `HHH-` --
-which is taken as "someone fixed something worthy of a Jira issue".
-
-Make sure to assign fix versions properly in Jira when merging pull requests.
-
-No announcements are expected for such releases:
-neither through X, blog posts, or email.
+For project and branch scheduling settings, see the [shared publishing guide](https://github.com/hibernate/.github/blob/main/PUBLISHING.md).
 
 ### Manual releases
-
-On `main` and some maintenance branches (`6.5`, ...),
-automated releases are disabled.
-
-You must perform releases by manually triggering a CI job.
 
 #### Preparing the release
 
@@ -135,13 +112,10 @@ Trigger the CI release job to automatically publish artifacts and documentation.
   the release job triggers Jira automation that does it for you.
 * Do *not* update the repository (in particular changelog.md and README.md), 
   the release job does it for you.
-* Trigger the release on CI:
-  * Go to CI, to [the "hibernate-nosql-release" CI job](https://ci.hibernate.org/job/hibernate-nosql-release/).
-  * Click the "run" button (the green triangle on top of a clock, to the right) next to the branch you want to release.
-  * **Be careful** when filling the form with the build parameters.
-    Note only `RELEASE_VERSION` is absolutely necessary.
-  * Note that for new branches where the job has never run, the first run may not ask for parameters and thus may fail:
-    that's expected, just run it again.
+Open [Publish release or snapshot](https://github.com/hibernate/hibernate-nosql/actions/workflows/publish.yml),
+select the branch, choose **Release**, and enter the version. Select **Dry run** to rehearse the release.
+Follow the link in the run summary for publishing progress. See the [shared publishing guide](https://github.com/hibernate/.github/blob/main/PUBLISHING.md) for scheduling and recovery.
+
 
 After the job succeeds:
 
@@ -199,8 +173,7 @@ In any case:
 ### Setting up the maintenance branch
 
 Once the release series (e.g. 7.3) is branched out and goes into maintenance mode make sure to:
-* Enable automated releases (for that branch)
-  - Update [Jenkinsfile](ci/release/Jenkinsfile) and switch `RELEASE_ON_SCHEDULE` to `true`
+* See the [shared publishing guide](https://github.com/hibernate/.github/blob/main/PUBLISHING.md) for scheduled patch releases.
 * Remove the nightly Jenkins job from that branch ([nightly.Jenkinsfile](nightly.Jenkinsfile))
 * Update GitHub workflows:
   - For [ci.yml](.github/workflows/ci.yml)
