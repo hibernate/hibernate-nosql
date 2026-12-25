@@ -1278,11 +1278,12 @@ public class MilvusSqlAstTranslator<T extends JdbcOperation> extends AbstractSql
 	private List<Expression> determineIdValues(Predicate predicate, boolean required) {
 		final List<Expression> idsValues;
 		final Expression lhs;
-		if ( predicate instanceof ComparisonPredicate comparisonPredicate ) {
+		if ( predicate instanceof ComparisonPredicate comparisonPredicate
+				&& isEquality( comparisonPredicate.getOperator() ) ) {
 			lhs = comparisonPredicate.getLeftHandExpression();
 			idsValues = List.of( comparisonPredicate.getRightHandExpression() );
 		}
-		else if ( predicate instanceof InListPredicate inListPredicate ) {
+		else if ( predicate instanceof InListPredicate inListPredicate && !inListPredicate.isNegated() ) {
 			lhs = inListPredicate.getTestExpression();
 			idsValues = inListPredicate.getListExpressions();
 		}
@@ -1309,6 +1310,10 @@ public class MilvusSqlAstTranslator<T extends JdbcOperation> extends AbstractSql
 		else {
 			return idsValues;
 		}
+	}
+
+	private static boolean isEquality(ComparisonOperator operator) {
+		return operator == ComparisonOperator.EQUAL || operator == ComparisonOperator.NOT_DISTINCT_FROM;
 	}
 
 	private boolean isPrimaryKey(ColumnReference columnReference) {
