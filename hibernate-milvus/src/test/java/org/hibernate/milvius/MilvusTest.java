@@ -202,6 +202,49 @@ public class MilvusTest {
 		} );
 	}
 
+	@Test
+	public void testIdRestriction(SessionFactoryScope scope) {
+		scope.inTransaction( em -> {
+			assertEquals( List.of( 1L ), idsWhere( em, "e.id = 1" ) );
+			assertEquals( List.of( 1L, 2L ), idsWhere( em, "e.id in (1, 2)" ) );
+			assertEquals( List.of( 2L ), idsWhere( em, "e.id <> 1" ) );
+			assertEquals( List.of( 2L ), idsWhere( em, "e.id > 1" ) );
+			assertEquals( List.of( 1L ), idsWhere( em, "e.id < 2" ) );
+			assertEquals( List.of( 1L, 2L ), idsWhere( em, "e.id >= 1" ) );
+			assertEquals( List.of( 1L ), idsWhere( em, "e.id <= 1" ) );
+			assertEquals( List.of( 2L ), idsWhere( em, "e.id not in (1)" ) );
+			assertEquals( List.of(), idsWhere( em, "e.id not in (1, 2)" ) );
+			assertEquals( List.of( 2L ), em.createSelectionQuery(
+							"select e.id from VectorEntity e where e.id <> :id", Long.class )
+					.setParameter( "id", 1L )
+					.getResultList() );
+		} );
+	}
+
+	@Test
+	public void testDeleteByIdInequality(SessionFactoryScope scope) {
+		scope.inTransaction( em -> {
+			em.createMutationQuery( "delete from VectorEntity e where e.id <> :id" )
+					.setParameter( "id", 1L )
+					.executeUpdate();
+		} );
+		EventualConsistentTestHelper.awaitNonExisting( scope, VectorEntity.class, 2L );
+		scope.inTransaction( em -> {
+			assertEquals( List.of( 1L ), idsWhere( em, "e.theLong in (1, 2)" ) );
+		} );
+	}
+
+	@Test
+	public void testDeleteByIdNotIn(SessionFactoryScope scope) {
+		scope.inTransaction( em -> {
+			em.createMutationQuery( "delete from VectorEntity e where e.id not in (2)" ).executeUpdate();
+		} );
+		EventualConsistentTestHelper.awaitNonExisting( scope, VectorEntity.class, 1L );
+		scope.inTransaction( em -> {
+			assertEquals( List.of( 2L ), idsWhere( em, "e.theLong in (1, 2)" ) );
+		} );
+	}
+
 	private static List<Long> idsWhere(org.hibernate.Session session, String predicate) {
 		return session.createSelectionQuery( "select e.id from VectorEntity e where " + predicate, Long.class )
 				.getResultList().stream().sorted().toList();
